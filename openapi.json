@@ -1,0 +1,222 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "RTCE Prompt Generator API",
+    "description": "This application runs purely in the client-side (browser) and connects directly to the Anthropic Claude API to generate structured RTCE prompts. This OpenAPI specification documents the Anthropic API endpoint utilized by this project.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.anthropic.com/v1",
+      "description": "Anthropic API Server"
+    }
+  ],
+  "paths": {
+    "/messages": {
+      "post": {
+        "summary": "Create a Message",
+        "description": "Send a prompt structured in the RTCE format to Claude to generate a refined prompt.",
+        "headers": {
+          "x-api-key": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "The user's Anthropic API Key (BYOK pattern)",
+            "required": true
+          },
+          "anthropic-version": {
+            "schema": {
+              "type": "string",
+              "default": "2023-06-01"
+            },
+            "description": "The Anthropic API version",
+            "required": true
+          },
+          "anthropic-dangerous-direct-browser-access": {
+            "schema": {
+              "type": "string",
+              "enum": ["true"]
+            },
+            "description": "Required to call the API directly from the browser",
+            "required": true
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnthropicRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful prompt generation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnthropicResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnthropicError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnthropicError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate Limit Exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnthropicError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnthropicError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnthropicRequest": {
+        "type": "object",
+        "required": ["model", "max_tokens", "messages"],
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The model to run (e.g. claude-sonnet-4-6)"
+          },
+          "max_tokens": {
+            "type": "integer",
+            "description": "The maximum number of tokens to generate"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            }
+          }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "required": ["role", "content"],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["user", "assistant"]
+          },
+          "content": {
+            "type": "string",
+            "description": "The body of the message (the RTCE template prompt)"
+          }
+        }
+      },
+      "AnthropicResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "example": "message"
+          },
+          "role": {
+            "type": "string",
+            "example": "assistant"
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "text"
+                },
+                "text": {
+                  "type": "string",
+                  "description": "The generated prompt from the Claude model"
+                }
+              }
+            }
+          },
+          "model": {
+            "type": "string"
+          },
+          "stop_reason": {
+            "type": "string"
+          },
+          "stop_sequence": {
+            "type": "string",
+            "nullable": true
+          },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "input_tokens": {
+                "type": "integer"
+              },
+              "output_tokens": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "AnthropicError": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "error"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "description": "The error subtype (e.g. authentication_error, invalid_request_error)"
+              },
+              "message": {
+                "type": "string",
+                "description": "A clear, descriptive error message"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
